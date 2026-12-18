@@ -2,18 +2,18 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Склад КБ — Стеллажи</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --card: #171a21;
-      --card-2: #1f2430;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
+      --bg: #0f131a;
+      --card: #171d27;
       --accent: #3b82f6;
       --ok: #22c55e;
+      --warn: #f59e0b;
       --border: #2a303d;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
     }
     * { box-sizing: border-box; }
     body {
@@ -21,12 +21,10 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      padding: 14px 14px 80px;
     }
-    .wrap { max-width: 780px; margin: 0 auto; }
-    h1 { margin: 0 0 4px; font-size: 22px; }
+    h1 { margin: 0 0 4px; font-size: 20px; }
     .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
-
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
@@ -34,117 +32,127 @@
       padding: 12px;
       margin-bottom: 12px;
     }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .row:last-child { margin-bottom: 0; }
     input, select, button {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
-    }
-    input { flex: 1; min-width: 180px; }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.mini { padding: 4px 10px; font-size: 15px; border-radius: 8px; }
-
-    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
-    .chip {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--card-2);
       border: 1px solid var(--border);
-      font-size: 13px;
-      white-space: nowrap;
-      cursor: pointer;
+      background: #10151d;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 15px;
     }
-    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-
+    input, select { flex: 1; min-width: 0; }
+    button { cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-scan { background: #1f2937; border-color: #4b5563; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #08130c; }
     .item {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 10px;
-    }
-    .item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-    .name { font-size: 16px; font-weight: 700; }
-    .total { color: var(--ok); font-weight: 700; white-space: nowrap; }
-    .cat { color: var(--muted); font-size: 12px; margin-top: 2px; }
-
-    .racks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .rack-box {
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 8px;
-      font-size: 13px;
+      gap: 10px;
     }
-    .rack-tag { font-weight: 700; color: #93c5fd; }
-    .empty { text-align: center; color: var(--muted); padding: 28px 12px; }
+    .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .qty-box { display: flex; align-items: center; gap: 6px; }
+    .qty { min-width: 28px; text-align: center; font-weight: 700; }
+    .err { color: #fca5a5; font-size: 13px; margin-top: 8px; }
+    .ok-msg { color: #86efac; font-size: 13px; margin-top: 8px; }
+    #scannerBox {
+      display: none;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+    }
+    #reader { width: 100%; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Склад КБ — Стеллажи</h1>
-    <div class="sub">Поиск по алкоголю, расположение по С1/С2/С3 и быстрый приход/списание</div>
+  <h1>Склад КБ — Стеллажи</h1>
+  <div class="sub">Сканер штрих-кодов, справочник товаров и учёт по C1–C12+</div>
 
-    <!-- Поиск и фильтр по стеллажам -->
-    <div class="panel">
-      <div class="row">
-        <input id="searchInput" type="search" placeholder="Поиск: Jack Daniel's, водка, вино..." autocomplete="off" />
-        <button id="refreshBtn" type="button">Обновить</button>
-      </div>
-      <div id="rackChips" class="chips"></div>
+  <div class="panel">
+    <div class="row">
+      <input id="searchInput" placeholder="Поиск: Jack Daniel's, водка, C1" />
+      <button id="refreshBtn" class="btn-scan">Обновить</button>
     </div>
-
-    <!-- Добавление новой коробки -->
-    <form id="addForm" class="panel">
-      <div class="row">
-        <select id="rackSelect" required>
-          <option value="С1">С1</option><option value="С2">С2</option><option value="С3">С3</option>
-          <option value="С4">С4</option><option value="С5">С5</option><option value="С6">С6</option>
-          <option value="С7">С7</option><option value="С8">С8</option><option value="С9">С9</option>
-          <option value="С10">С10</option><option value="С11">С11</option><option value="С12">С12</option>
-        </select>
-        <select id="categorySelect">
-          <option value="Водка">Водка</option>
-          <option value="Вино">Вино</option>
-          <option value="Виски">Виски</option>
-          <option value="Ром">Ром</option>
-          <option value="Коньяк">Коньяк</option>
-          <option value="Пиво">Пиво</option>
-          <option value="Другое">Другое</option>
-        </select>
-        <input id="nameInput" list="namesList" type="text" placeholder="Название алкоголя" required />
-        <datalist id="namesList"></datalist>
-        <input id="boxesInput" type="number" min="1" value="1" style="max-width: 90px;" required />
-        <button class="primary" type="submit">+ Добавить</button>
-      </div>
-    </form>
-
-    <div id="list"></div>
   </div>
 
+  <div class="panel">
+    <div class="row">
+      <select id="rackSelect">
+        <option>C1</option><option>C2</option><option>C3</option><option>C4</option>
+        <option>C5</option><option>C6</option><option>C7</option><option>C8</option>
+        <option>C9</option><option>C10</option><option>C11</option><option>C12</option>
+        <option>C12+</option>
+      </select>
+      <select id="categorySelect">
+        <option>Водка</option>
+        <option>Виски</option>
+        <option>Вино</option>
+        <option>Пиво</option>
+        <option>Ликёр</option>
+        <option>Другое</option>
+      </select>
+    </div>
+    <div class="row">
+      <input id="barcodeInput" placeholder="Штрих-код (опционально)" inputmode="numeric" />
+      <button id="scanBtn" class="btn-scan" type="button">Сканировать</button>
+    </div>
+    <div class="row">
+      <input id="nameInput" placeholder="Название алкоголя" />
+      <input id="boxesInput" type="number" min="0" value="1" style="max-width:78px" />
+      <button id="addBtn" class="btn-primary" type="button">+ Добавить</button>
+    </div>
+    <div id="scannerBox">
+      <div id="reader"></div>
+      <div class="row" style="padding:8px">
+        <button id="stopScanBtn" type="button" style="width:100%">Закрыть камеру</button>
+      </div>
+    </div>
+    <div id="statusMsg"></div>
+  </div>
+
+  <div id="list"></div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    // ВСТАВЬ СВОИ ДАННЫЕ ИЗ SUPABASE:
     const SUPABASE_URL = "https://bnzhwmfnfcpmmpzsjvrx.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_8d8O3R0T3i9Wh3-2WH-sfA_9NkDtr1A";
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let rows = [];
-    let selectedRack = "ALL";
-    let searchQuery = "";
-
     const listEl = document.getElementById("list");
-    const chipsEl = document.getElementById("rackChips");
-    const namesListEl = document.getElementById("namesList");
+    const statusEl = document.getElementById("statusMsg");
+    const searchEl = document.getElementById("searchInput");
+    const rackEl = document.getElementById("rackSelect");
+    const catEl = document.getElementById("categorySelect");
+    const barcodeEl = document.getElementById("barcodeInput");
+    const nameEl = document.getElementById("nameInput");
+    const boxesEl = document.getElementById("boxesInput");
+
+    let rows = [];
+    let html5QrCode = null;
+
+    function setMsg(text, isErr = false) {
+      statusEl.className = isErr ? "err" : "ok-msg";
+      statusEl.textContent = text;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
 
     async function loadStock() {
       const { data, error } = await supabase
@@ -154,150 +162,151 @@
         .order("name", { ascending: true });
 
       if (error) {
-        listEl.innerHTML = `<div class="empty">Ошибка загрузки: ${escapeHtml(error.message)}</div>`;
+        setMsg("Ошибка загрузки: " + error.message, true);
         return;
       }
       rows = data || [];
-      renderChips();
-      renderNamesDatalist();
-      renderItems();
+      render();
     }
 
-    function renderChips() {
-      const racks = ["ALL", ...Array.from(new Set(rows.map(r => r.rack))).sort()];
-      chipsEl.innerHTML = racks.map(r => `
-        <button type="button" class="chip ${selectedRack === r ? "active" : ""}" data-rack="${escapeHtml(r)}">
-          ${r === "ALL" ? "Все стеллажи" : escapeHtml(r)}
-        </button>
-      `).join("");
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = rows.filter(r =>
+        !q ||
+        r.name.toLowerCase().includes(q) ||
+        r.rack.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q)
+      );
 
-      chipsEl.querySelectorAll(".chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          selectedRack = btn.dataset.rack;
-          renderChips();
-          renderItems();
-        });
-      });
-    }
-
-    function renderNamesDatalist() {
-      const uniqueNames = Array.from(new Set(rows.map(r => r.name))).sort();
-      namesListEl.innerHTML = uniqueNames.map(n => `<option value="${escapeHtml(n)}"></option>`).join("");
-    }
-
-    function renderItems() {
-      const q = searchQuery.trim().toLowerCase();
-      const filtered = rows.filter(r => {
-        if (r.boxes <= 0) return false;
-        if (selectedRack !== "ALL" && r.rack !== selectedRack) return false;
-        if (!q) return true;
-        return (
-          r.name.toLowerCase().includes(q) ||
-          r.category.toLowerCase().includes(q) ||
-          r.rack.toLowerCase().includes(q)
-        );
-      });
-
-      // Группируем по товару, чтобы сразу показать ВСЕ стеллажи, где он лежит
-      const grouped = new Map();
-      for (const r of filtered) {
-        const key = `${r.name}||${r.category}`;
-        if (!grouped.has(key)) {
-          grouped.set(key, { name: r.name, category: r.category, total: 0, locations: [] });
-        }
-        const g = grouped.get(key);
-        g.total += r.boxes;
-        g.locations.push(r);
-      }
-
-      const items = Array.from(grouped.values()).sort((a, b) => b.total - a.total);
-      if (!items.length) {
-        listEl.innerHTML = `<div class="empty">Ничего не найдено</div>`;
-        return;
-      }
-
-      listEl.innerHTML = items.map(item => `
+      listEl.innerHTML = filtered.map(r => `
         <div class="item">
-          <div class="item-top">
-            <div>
-              <div class="name">${escapeHtml(item.name)}</div>
-              <div class="cat">${escapeHtml(item.category)}</div>
-            </div>
-            <div class="total">Всего: ${item.total} кор.</div>
+          <div>
+            <div><strong>${escapeHtml(r.name)}</strong></div>
+            <div class="meta">${escapeHtml(r.rack)} · ${escapeHtml(r.category)}</div>
           </div>
-          <div class="racks">
-            ${item.locations.map(loc => `
-              <div class="rack-box">
-                <span class="rack-tag">${escapeHtml(loc.rack)}</span>
-                <span>${loc.boxes} кор.</span>
-                <button class="mini" data-id="${loc.id}" data-delta="-1" title="Списать коробку">−</button>
-                <button class="mini" data-id="${loc.id}" data-delta="1" title="Добавить коробку">+</button>
-              </div>
-            `).join("")}
+          <div class="qty-box">
+            <button data-act="dec" data-id="${r.id}" data-boxes="${r.boxes}">-</button>
+            <span class="qty">${r.boxes}</span>
+            <button data-act="inc" data-id="${r.id}" data-boxes="${r.boxes}">+</button>
           </div>
         </div>
       `).join("");
-
-      listEl.querySelectorAll("button.mini").forEach(btn => {
-        btn.addEventListener("click", () => changeBoxes(Number(btn.dataset.id), Number(btn.dataset.delta)));
-      });
     }
 
-    async function changeBoxes(id, delta) {
-      const current = rows.find(r => r.id === id);
-      if (!current) return;
-      const nextBoxes = Math.max(0, current.boxes + delta);
+    async function lookupBarcode(code) {
+      const clean = code.trim();
+      if (!clean) return;
+      barcodeEl.value = clean;
 
-      const { error } = await supabase
-        .from("stock_items")
-        .update({ boxes: nextBoxes, updated_at: new Date().toISOString() })
-        .eq("id", id);
+      const { data, error } = await supabase
+        .from("product_catalog")
+        .select("name, category")
+        .eq("barcode", clean)
+        .maybeSingle();
 
-      if (!error) {
-        current.boxes = nextBoxes;
-        renderItems();
+      if (!error && data) {
+        nameEl.value = data.name;
+        if (data.category) catEl.value = data.category;
+        setMsg(`Найдено в справочнике: ${data.name}. Выбери стеллаж и нажми «+ Добавить».`);
+      } else {
+        nameEl.focus();
+        setMsg(`Новый штрих-код ${clean}. Введи название, выбери стеллаж и нажми «+ Добавить».`);
       }
     }
 
-    document.getElementById("addForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const rack = document.getElementById("rackSelect").value;
-      const category = document.getElementById("categorySelect").value;
-      const name = document.getElementById("nameInput").value.trim();
-      const boxes = Math.max(1, Number(document.getElementById("boxesInput").value || 1));
-      if (!name) return;
+    async function addOrIncrement() {
+      const rack = rackEl.value;
+      const category = catEl.value;
+      const barcode = barcodeEl.value.trim();
+      const name = nameEl.value.trim();
+      const addBoxes = Math.max(0, parseInt(boxesEl.value || "0", 10));
+
+      if (!name) {
+        setMsg("Укажи название товара.", true);
+        return;
+      }
+
+      if (barcode) {
+        await supabase
+          .from("product_catalog")
+          .upsert({ barcode, name, category }, { onConflict: "barcode" });
+      }
 
       const existing = rows.find(r => r.rack === rack && r.name.toLowerCase() === name.toLowerCase());
       if (existing) {
-        await supabase
+        const { error } = await supabase
           .from("stock_items")
-          .update({ boxes: existing.boxes + boxes, category, updated_at: new Date().toISOString() })
+          .update({ boxes: existing.boxes + addBoxes, updated_at: new Date().toISOString() })
           .eq("id", existing.id);
+        if (error) return setMsg("Ошибка обновления: " + error.message, true);
       } else {
-        await supabase
+        const { error } = await supabase
           .from("stock_items")
-          .insert({ rack, category, name, boxes });
+          .insert({ rack, category, name, boxes: addBoxes });
+        if (error) return setMsg("Ошибка добавления: " + error.message, true);
       }
 
-      document.getElementById("nameInput").value = "";
-      document.getElementById("boxesInput").value = "1";
+      nameEl.value = "";
+      barcodeEl.value = "";
+      boxesEl.value = "1";
+      setMsg(`Сохранено на ${rack}.`);
+      await loadStock();
+    }
+
+    async function stopScanner() {
+      const box = document.getElementById("scannerBox");
+      if (html5QrCode) {
+        try { await html5QrCode.stop(); } catch (_) {}
+        try { await html5QrCode.clear(); } catch (_) {}
+        html5QrCode = null;
+      }
+      box.style.display = "none";
+    }
+
+    async function startScanner() {
+      const box = document.getElementById("scannerBox");
+      box.style.display = "block";
+      html5QrCode = new Html5Qrcode("reader");
+
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 140 } },
+          async (decodedText) => {
+            await stopScanner();
+            await lookupBarcode(decodedText);
+          },
+          () => {}
+        );
+      } catch (e) {
+        setMsg("Не удалось открыть камеру: " + e.message, true);
+        await stopScanner();
+      }
+    }
+
+    listEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      const current = Number(btn.dataset.boxes);
+      const next = btn.dataset.act === "inc" ? current + 1 : Math.max(0, current - 1);
+
+      const { error } = await supabase
+        .from("stock_items")
+        .update({ boxes: next, updated_at: new Date().toISOString() })
+        .eq("id", id);
+
+      if (error) return setMsg("Ошибка изменения остатка: " + error.message, true);
       await loadStock();
     });
 
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      renderItems();
-    });
-
+    document.getElementById("addBtn").addEventListener("click", addOrIncrement);
     document.getElementById("refreshBtn").addEventListener("click", loadStock);
+    document.getElementById("scanBtn").addEventListener("click", startScanner);
+    document.getElementById("stopScanBtn").addEventListener("click", stopScanner);
+    searchEl.addEventListener("input", render);
+    barcodeEl.addEventListener("change", () => lookupBarcode(barcodeEl.value));
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    // Обновление в реальном времени для всех коллег
     supabase
       .channel("stock_changes")
       .on("postgres_changes", { event: "*", schema: "public", table: "stock_items" }, loadStock)
